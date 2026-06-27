@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>DAN'S PLANNER</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0E1B2A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dan's Plan">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0E1B2A;
+    --panel:#142A40;
+    --panel-2:#1B374F;
+    --line: rgba(255,255,255,0.10);
+    --line-strong: rgba(255,255,255,0.22);
+    --amber:#F2A33D;
+    --amber-dim:#8A6324;
+    --text:#EAF1F8;
+    --text-dim:#90A4B8;
+    --text-faint:#5C7088;
+    --green:#5FBF8A;
+    --red:#E0654F;
+    --warn:#E0A24F;
+    --severe:#E0654F;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Courier New', ui-monospace, monospace;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .wrap{max-width:480px;margin:0 auto;padding:18px 16px 60px;}
+  header{
+    border-bottom:1px solid var(--line-strong);
+    padding-bottom:14px;
+    margin-bottom:18px;
+  }
+  .tag{
+    font-size:11px;
+    letter-spacing:2px;
+    color:var(--amber);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight:700;
+    font-size:26px;
+    margin:4px 0 2px;
+    letter-spacing:0.5px;
+  }
+  .sub{font-size:12px;color:var(--text-dim);}
+  .datebar{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-top:10px;font-size:12px;color:var(--text-dim);
+  }
+  .progress-wrap{margin-top:8px;}
+  .progress-track{
+    height:6px;background:var(--panel-2);border:1px solid var(--line);
+    position:relative; overflow:hidden;
+  }
+  .progress-fill{
+    height:100%; background:var(--amber); width:0%;
+    transition:width .3s ease;
+  }
+  .progress-label{font-size:11px;color:var(--text-faint);margin-top:4px;display:flex;justify-content:space-between;}
+
+  .tabs{display:flex; gap:0; margin-bottom:18px; border:1px solid var(--line-strong);}
+  .tab{
+    flex:1; text-align:center; padding:10px; font-size:11px; letter-spacing:1.5px;
+    text-transform:uppercase; color:var(--text-dim); cursor:pointer;
+  }
+  .tab + .tab{ border-left:1px solid var(--line-strong); }
+  .tab.active{ background:var(--amber); color:var(--bg); }
+
+  section{margin-bottom:22px;}
+  .sec-head{
+    display:flex; align-items:baseline; gap:8px; margin-bottom:10px;
+  }
+  .sec-num{color:var(--amber-dim); font-size:12px;}
+  .sec-title{
+    font-size:13px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-dim);
+  }
+  .sec-line{flex:1; border-bottom:1px dashed var(--line);}
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:0;
+  }
+
+  .row{
+    display:flex; align-items:flex-start; gap:12px;
+    padding:11px 12px;
+    border-bottom:1px solid var(--line);
+    cursor:pointer;
+    user-select:none;
+  }
+  .row:last-child{border-bottom:none;}
+  .row:active{background:var(--panel-2);}
+  .row.done{opacity:0.45;}
+  .box{
+    width:16px;height:16px;flex:0 0 16px;
+    border:1px solid var(--text-faint);
+    margin-top:2px;
+    position:relative;
+  }
+  .row.done .box{background:var(--amber); border-color:var(--amber);}
+  .row.done .box::after{
+    content:'✓'; position:absolute; top:-3px; left:2px;
+    font-size:12px; color:var(--bg); font-weight:bold;
+  }
+  .label{font-size:13.5px; line-height:1.3; flex:1;}
+  .row.done .label{text-decoration:line-through; text-decoration-color:var(--text-faint);}
+
+  button.primary{
+    width:100%; margin-top:10px; background:var(--amber); border:1px solid var(--amber);
+    color:var(--bg); font-family:inherit; font-size:12px; padding:13px;
+    letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; font-weight:bold;
+  }
+  button.primary:active{ filter:brightness(0.92); }
+
+  .rule-box{
+    border:1px solid var(--line); padding:14px; font-size:12.5px; color:var(--text-dim); line-height:1.6;
+  }
+  .rule-box .tier{ color:var(--amber); }
+  .rule-box.minor{ border-color:var(--amber-dim); }
+  .rule-box.major{ border-color:var(--red); }
+  .rule-box.severe{ border-color:var(--red); background:rgba(224,101,79,0.07); }
+  .rule-box.good{ border-color:var(--green); background:rgba(95,191,138,0.06); }
+  .rule-title{font-size:13.5px; color:var(--text); margin-bottom:6px; letter-spacing:0.3px;}
+  .rule-box.minor .rule-title{ color:var(--amber); }
+  .rule-box.major .rule-title, .rule-box.severe .rule-title{ color:var(--red); }
+  .rule-box.good .rule-title{ color:var(--green); }
+
+  .goal-grid{
+    display:grid; grid-template-columns: repeat(2, minmax(0,1fr));
+    gap:8px;
+  }
+  .goal{
+    border:1px solid var(--line); padding:10px 12px;
+    font-size:11.5px; color:var(--text-dim); letter-spacing:0.3px;
+  }
+  .goal.hit{ border-color:var(--amber-dim); color:var(--text); background:rgba(242,163,61,0.06); }
+  .goal-top{ display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;}
+  .goal-count{ font-family:Georgia,serif; font-size:13px; color:var(--text-faint); }
+  .goal.hit .goal-count{ color:var(--amber); }
+  .goal-btns{ display:flex; gap:4px; }
+  .goal-btns button{
+    width:22px;height:22px; border:1px solid var(--line-strong); background:var(--panel-2);
+    color:var(--text-dim); font-family:inherit; font-size:12px; cursor:pointer; line-height:1;
+  }
+  .bar-track{ height:4px; background:var(--panel-2); border:1px solid var(--line); overflow:hidden; }
+  .bar-fill{ height:100%; background:var(--amber-dim); }
+  .goal.hit .bar-fill{ background:var(--amber); }
+
+  .streak{
+    margin-top:10px; padding-top:10px; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .streak-num{font-size:22px; color:var(--amber); font-family:Georgia,serif;}
+  .streak-lab{font-size:10px; color:var(--text-faint); letter-spacing:1px; text-transform:uppercase;}
+
+  button.reset{
+    width:100%; margin-top:30px; background:none; border:1px solid var(--line);
+    color:var(--text-faint); font-family:inherit; font-size:11px; padding:10px;
+    letter-spacing:1px; text-transform:uppercase; cursor:pointer;
+  }
+  button.reset:active{background:var(--panel-2);}
+
+  .footer-note{
+    text-align:center; font-size:10.5px; color:var(--text-faint);
+    margin-top:18px; letter-spacing:0.5px; line-height:1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="tag">Master plan // active build</div>
+    <h1>DAN'S PLANNER</h1>
+    <div class="sub">Daily checklist · weekly goals · consequences</div>
+    <div class="datebar">
+      <span id="dateLabel">—</span>
+      <span id="dayLabel">—</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label"><span id="progressText">0 / 0 tasks</span><span id="streakLabel"></span></div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-today" onclick="switchView('today')">Today</div>
+    <div class="tab" id="tab-week" onclick="switchView('week')">This week</div>
+  </div>
+
+  <div id="app"></div>
+
+  <button class="reset" id="resetDay">Reset today's checklist</button>
+  <div class="footer-note">Built from your routine plan<br>Data is stored privately on this device</div>
+</div>
+
+<script>
+const TASKS_WEEKDAY = [
+  {id:'workout', label:'Workout (45 min)'},
+  {id:'reading', label:'Reading (30 min)'},
+  {id:'coding', label:'Coding / projects (2 hrs)'},
+  {id:'youtube', label:'YouTube work (2 hrs)'},
+  {id:'guitar', label:'Guitar (45 min)'},
+  {id:'engineering', label:'Engineering study'},
+  {id:'language', label:'Language learning (30 min)'},
+  {id:'journal_am', label:'Morning journal'},
+  {id:'journal_pm', label:'Evening journal'},
+  {id:'sleep', label:'Slept 7.5-8 hrs'}
+];
+const TASKS_WEEKEND = [
+  {id:'workout', label:'Workout'},
+  {id:'coding', label:'Coding project'},
+  {id:'youtube', label:'Film / edit YouTube'},
+  {id:'basketball', label:'Basketball'},
+  {id:'guitar', label:'Guitar practice'},
+  {id:'language', label:'Language learning'},
+  {id:'journal_pm', label:'Journal'}
+];
+const WEEKLY_GOALS = [
+  {id:'videos', label:'YouTube videos published', target:2},
+  {id:'shorts', label:'YouTube shorts posted', target:12},
+  {id:'projects', label:'Coding projects improved', target:1},
+  {id:'codehours', label:'Programming study (hrs)', target:12},
+  {id:'guitarhours', label:'Guitar practice (hrs)', target:5},
+  {id:'basketball', label:'Basketball sessions', target:2},
+  {id:'chapters', label:'Book chapters finished', target:1}
+];
+const WEEK_LABELS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+const STORE_KEY = 'discipline-tracker-state-v2';
+
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+function isWeekend(){ const d = new Date().getDay(); return d===0||d===6; }
+function weekKey(){
+  const d = new Date();
+  const onejan = new Date(d.getFullYear(),0,1);
+  const week = Math.ceil((((d - onejan) / 86400000) + onejan.getDay()+1)/7);
+  return d.getFullYear()+'-W'+week;
+}
+function tasksForToday(){ return isWeekend() ? TASKS_WEEKEND : TASKS_WEEKDAY; }
+
+let state = { checks: {}, history: {}, streak: 0, weekly: {}, _day: todayKey() };
+let consequence = null;
+let view = 'today';
+
+function load(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) state = JSON.parse(raw);
+  } catch(e) {}
+  if (!state.weekly) state.weekly = {};
+  if (!state.history) state.history = {};
+  if (state._day !== todayKey()){
+    state.checks = {};
+    state._day = todayKey();
+  }
+}
+function save(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function computePct(){
+  const tasks = tasksForToday();
+  const done = tasks.filter(t => state.checks[t.id]).length;
+  return tasks.length ? Math.round((done/tasks.length)*100) : 0;
+}
+
+function tierFor(pct){
+  if (pct >= 90) return { label: 'On track', detail: 'Full credit. Streak continues — keep the momentum tomorrow.', cls: 'good' };
+  if (pct >= 70) return { label: 'Minor slip', detail: 'Add 15 extra minutes to tomorrow\'s weakest task before starting anything else.', cls: 'minor' };
+  if (pct >= 40) return { label: 'Significant miss', detail: 'No YouTube or guitar time tomorrow until coding and your workout are both done first.', cls: 'major' };
+  return { label: 'Reset needed', detail: 'Streak resets to zero. Tomorrow, strip it back to wake routine, workout, and one focus block — rebuild from there.', cls: 'severe' };
+}
+
+function currentWeekData(){
+  const wk = weekKey();
+  if (!state.weekly[wk]) state.weekly[wk] = {};
+  return state.weekly[wk];
+}
+
+function toggle(id){
+  state.checks[id] = !state.checks[id];
+  save();
+  render();
+}
+
+function verifyDay(){
+  const pct = computePct();
+  const tier = tierFor(pct);
+  state.history[todayKey()] = pct;
+  if (pct >= 90) state.streak = (state.streak||0) + 1;
+  else if (pct < 40) state.streak = 0;
+  save();
+  consequence = { pct, tier };
+  render();
+}
+
+function bumpGoal(id, delta){
+  const wd = currentWeekData();
+  wd[id] = Math.max(0, (wd[id]||0) + delta);
+  save();
+  render();
+}
+
+function switchView(v){
+  view = v;
+  consequence = null;
+  document.getElementById('tab-today').classList.toggle('active', v==='today');
+  document.getElementById('tab-week').classList.toggle('active', v==='week');
+  render();
+}
+
+function renderHeader(pct, total, done){
+  const now = new Date();
+  document.getElementById('dateLabel').textContent = now.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+  document.getElementById('dayLabel').textContent = WEEK_LABELS[now.getDay()] + ' build';
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = done + ' / ' + total + ' tasks';
+  document.getElementById('streakLabel').textContent = 'streak: ' + (state.streak||0);
+}
+
+function renderToday(){
+  const tasks = tasksForToday();
+  const done = tasks.filter(t => state.checks[t.id]).length;
+  const pct = computePct();
+  renderHeader(pct, tasks.length, done);
+
+  let html = '<section><div class="sec-head"><span class="sec-num">01</span><span class="sec-title">Today\'s checklist</span><span class="sec-line"></span></div><div class="card" id="taskCard"></div></section>';
+  html += '<button class="primary" onclick="verifyDay()">Verify and close out day</button>';
+
+  if (consequence){
+    html += '<div class="rule-box ' + consequence.tier.cls + '" style="margin-top:16px;">'
+      + '<div class="rule-title">'+consequence.pct+'% complete — '+consequence.tier.label+'</div>'
+      + consequence.tier.detail
+      + '</div>';
+  }
+
+  document.getElementById('app').innerHTML = html;
+
+  const card = document.getElementById('taskCard');
+  tasks.forEach(t => {
+    const isDone = !!state.checks[t.id];
+    const row = document.createElement('div');
+    row.className = 'row' + (isDone ? ' done' : '');
+    row.innerHTML = '<div class="box"></div><div class="label">'+t.label+'</div>';
+    row.addEventListener('click', () => toggle(t.id));
+    card.appendChild(row);
+  });
+}
+
+function renderWeekly(){
+  renderHeader(0, 0, 0);
+  document.getElementById('progressLabelOverride');
+  const wd = currentWeekData();
+
+  let html = '<section><div class="sec-head"><span class="sec-num">02</span><span class="sec-title">Week '+weekKey()+'</span><span class="sec-line"></span></div><div class="goal-grid" id="goalGrid"></div></section>';
+
+  const metGoals = WEEKLY_GOALS.filter(g => (wd[g.id]||0) >= g.target).length;
+  let cls = 'good', title = 'All weekly goals met', detail = 'Full week, no carryover. Reset targets next week.';
+  if (metGoals < WEEKLY_GOALS.length){
+    const missed = WEEKLY_GOALS.length - metGoals;
+    cls = missed >= 4 ? 'severe' : missed >= 2 ? 'major' : 'minor';
+    title = missed+' of '+WEEKLY_GOALS.length+' weekly goals short';
+    detail = 'Carry the gap into next week as the first priority — no new projects start until it closes.';
+  }
+  html += '<div class="rule-box '+cls+'"><div class="rule-title">'+title+'</div>'+detail+'</div>';
+
+  document.getElementById('app').innerHTML = html;
+  document.getElementById('progressText').textContent = metGoals + ' / ' + WEEKLY_GOALS.length + ' goals hit';
+  document.getElementById('progressFill').style.width = Math.round((metGoals/WEEKLY_GOALS.length)*100) + '%';
+
+  const grid = document.getElementById('goalGrid');
+  WEEKLY_GOALS.forEach(g => {
+    const val = wd[g.id]||0;
+    const pct = Math.min(100, Math.round((val/g.target)*100));
+    const met = val >= g.target;
+    const el = document.createElement('div');
+    el.className = 'goal' + (met ? ' hit' : '');
+    el.innerHTML = '<div class="goal-top"><span>'+g.label+'</span></div>'
+      + '<div class="goal-top"><span class="goal-count">'+val+' / '+g.target+'</span>'
+      + '<div class="goal-btns"><button data-d="-1">-</button><button data-d="1">+</button></div></div>'
+      + '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div>';
+    el.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', (e) => { e.stopPropagation(); bumpGoal(g.id, parseInt(b.dataset.d,10)); });
+    });
+    grid.appendChild(el);
+  });
+}
+
+function render(){
+  if (view === 'today') renderToday();
+  else renderWeekly();
+}
+
+document.getElementById('resetDay').addEventListener('click', () => {
+  state.checks = {};
+  save();
+  render();
+});
+
+load();
+render();
+setInterval(render, 60000);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
